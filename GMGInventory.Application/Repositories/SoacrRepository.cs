@@ -97,22 +97,37 @@ namespace GMGInventory.Application.Repositories
             // loads data for selected page
             var SOACRsOnPagedList = pagedList.Select(s => s.Id).ToList();
 
+            // pick one SalesOrderLineItem per (SalesOrderId, ItemId, IsPromo)
+            var soIds = context.SOACRLineItems
+                .Where(s => SOACRsOnPagedList.Contains(s.SOACRId))
+                .Select(s => s.Invoice.SalesOrderId);
+
+            var soliIds = context.SalesOrderLineItems
+                .Where(x => soIds.Contains(x.SalesOrderId))
+                .GroupBy(x => new { x.SalesOrderId, x.ItemId, x.IsPromo })
+                .Select(g => g.Min(x => x.Id));
+
+            var soliOne = context.SalesOrderLineItems
+                .Where(x => soliIds.Contains(x.Id));
+
             var invoiceAmounts = from scli in context.SOACRLineItems
                                  where SOACRsOnPagedList.Contains(scli.SOACRId)
-                                 && (scli.Invoice.Status.Code.Trim().ToLower() == "invoiced" || scli.Invoice.Status.Code.Trim().ToLower() == "draft")
+                                    && (scli.Invoice.Status.Code.Trim().ToLower() == "invoiced"
+                                     || scli.Invoice.Status.Code.Trim().ToLower() == "draft")
                                  join ili in context.InvoiceLineItems on scli.InvoiceId equals ili.InvoiceId
-                                 join soli in context.SalesOrderLineItems on new { ili.Invoice.SalesOrderId, ili.ItemId, ili.IsPromo } equals new { soli.SalesOrderId, soli.ItemId, soli.IsPromo }
+                                 join soli in soliOne
+                                     on new { ili.Invoice.SalesOrderId, ili.ItemId, ili.IsPromo }
+                                     equals new { soli.SalesOrderId, soli.ItemId, soli.IsPromo }
                                  group new { scli, ili, soli } by scli.SOACRId into g
                                  select new
                                  {
                                      SOACRId = g.Key,
-                                     TotalAmount = g.Sum(s => (decimal?)s.ili.Quantity *
-                                                              s.ili.UnitPrice *
-                                                              (100 - s.soli.Discount1) / 100m *
-                                                              (100 - s.soli.Discount2) / 100m *
-                                                              (100 - (s.soli.Discount3 == null ? 0 : s.soli.Discount3)) / 100m *
-                                                              (100 - (s.soli.Discount4 == null ? 0 : s.soli.Discount4)) / 100m *
-                                                              (100 - (s.soli.Discount5 == null ? 0 : s.soli.Discount5)) / 100m) ?? 0
+                                     TotalAmount = g.Sum(s => (decimal?)s.ili.Quantity * s.ili.UnitPrice
+                                         * (100 - s.soli.Discount1) / 100m
+                                         * (100 - s.soli.Discount2) / 100m
+                                         * (100 - (s.soli.Discount3 ?? 0)) / 100m
+                                         * (100 - (s.soli.Discount4 ?? 0)) / 100m
+                                         * (100 - (s.soli.Discount5 ?? 0)) / 100m) ?? 0
                                  };
 
             var tbrAmounts = from scli in context.SOACRLineItems

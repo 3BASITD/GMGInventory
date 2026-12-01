@@ -1365,6 +1365,8 @@ namespace GMGInventory.Application.Repositories
                     orderVM.WithREYCONonDefective = form.WithREYCONonDefective;
                     orderVM.WithREYCOJITLPDeliveryId = form.WithREYCOJITLPDelivery;
                     orderVM.SpecialInstruction = form.SpecialInstruction;
+                    orderVM.SubmittedDate = DateTime.Now;
+                    orderVM.SubmittedBy = currentUserId;
 
                     context.SalesOrders.Update(orderVM);
                     await context.SaveChangesAsync(currentUserId);
