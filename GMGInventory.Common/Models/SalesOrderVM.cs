@@ -101,6 +101,14 @@ namespace GMGInventory.Common.Models
         public string? SaKpi { get; set; }
         public string? OpsName { get; set; }
         public string? OpsKpi { get; set; }
+
+        [Display(Name = "Submitted Date")]
+        public string? SubmittedDate => SubmittedDateD == null ? null : SubmittedDateD.Value.ToString(SystemFormat.StringDate);
+        public DateTime? SubmittedDateD { get; set; }
+
+        public string? DateCreated => DateCreatedD == null ? null : DateCreatedD.Value.ToString(SystemFormat.StringDate);
+        public DateTime? DateCreatedD { get; set; }
+
     }
 
     public class SalesOrderFilterVM : ListFilterCommonModel
@@ -538,5 +546,7 @@ namespace GMGInventory.Common.Models
         public string? SaKpi { get; set; }
         public string? OpsName { get; set; }
         public string? OpsKpi { get; set; }
+        public DateTime? SubmittedDateD { get; set; }
+        public DateTime? DateCreatedD { get; set; }
     }
 }

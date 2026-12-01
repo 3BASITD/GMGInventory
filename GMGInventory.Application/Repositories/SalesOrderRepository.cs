@@ -646,6 +646,8 @@ namespace GMGInventory.Application.Repositories
                 SaKpi = r.SaKpi ?? "00:00:00",
                 OpsName = r.OpsName,
                 OpsKpi = r.OpsKpi ?? "00:00:00",
+                SubmittedDateD = r.SubmittedDateD,
+                DateCreatedD = r.DateCreatedD,
                 // TimeRemainingD / SlaStatus: keep your existing post-processing loop (see business-hours logic)
             }).ToList();
 
@@ -656,19 +658,21 @@ namespace GMGInventory.Application.Repositories
                 var isSubmitted = vm.Status == "SUBMITTED";
                 var isApproved = vm.Status == "APPROVED";
 
-
-                if ((!isSubmitted && !isApproved) || vm.ServiceLevelAgreementHr <= 0)
+                if ((!isSubmitted && !isApproved)
+                      || vm.ServiceLevelAgreementHr <= 0
+                      || !vm.SubmittedDateD.HasValue)
                 {
                     vm.SlaStatus = null;
                     continue;
                 }
 
+                var slaStart = vm.SubmittedDateD.Value; // safe now
                 var limitMinutes = vm.ServiceLevelAgreementHr * 60;
 
                 if (isApproved && vm.ApproveDateD.HasValue)
                 {
                     // SLA clock stops at approval time
-                    var minutesToApprove = BusinessMinutesBetween(vm.OrderDateD, vm.ApproveDateD.Value);
+                    var minutesToApprove = BusinessMinutesBetween(slaStart, vm.ApproveDateD.Value);
 
                     vm.SlaStatus = minutesToApprove <= limitMinutes ? "Done" : "Overdue";
 
@@ -678,7 +682,7 @@ namespace GMGInventory.Application.Repositories
                 else
                 {
                     // still waiting for approval: the clock is running against now
-                    var elapsedMinutes = BusinessMinutesBetween(vm.OrderDateD, now);
+                    var elapsedMinutes = BusinessMinutesBetween(slaStart, now);
 
                     if (elapsedMinutes >= limitMinutes)
                         vm.SlaStatus = "Overdue";
@@ -1299,7 +1303,7 @@ namespace GMGInventory.Application.Repositories
                         var tempSalesOrderNumber = previous.SalesOrderNumber.Split("-D");
                         soNumber = tempSalesOrderNumber[0];
                         soResubbmitedBy = currentUserId;
-                        soResubbmitedDate = DateTime.UtcNow;
+                        soResubbmitedDate = DateTime.Now;
                     }
 
                     // Safety net (the unique index is the real guard)
@@ -1316,7 +1320,7 @@ namespace GMGInventory.Application.Repositories
                         SalesOrderDate = form.OrderDate,
                         SalesOrderNumber = soNumber,
                         SubmittedBy = currentUserId,
-                        SubmittedDate = form.OrderDate,
+                        SubmittedDate = DateTime.Now,
                         ResubmittedBy = soResubbmitedBy,
                         ResubmittedDate = soResubbmitedDate,
                         StatusId = statusId,
