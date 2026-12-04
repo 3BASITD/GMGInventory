@@ -1108,7 +1108,7 @@ namespace GMGInventory.Application.Repositories
                            && (filter.Agent == null || invoice.SalesOrder.Agent.Id == filter.Agent)
                            && (filter.Customer == null || invoice.SalesOrder.Customer.Id == filter.Customer)
                            && (filter.StatusCode == null || invoice.Status.Code.Trim().ToLower() == filter.StatusCode.Trim().ToLower())
-                           && (filter.Region2 == null || regions == null || regions.Contains(invoice.SalesOrder.Region.Code))
+                           && (filter.Region2 == null || filter.Region2.Contains(invoice.SalesOrder.Region.Code))
                            let amount = invoiceAmounts.Where(s => s.InvoiceId == invoice.Id)
                                                       .Sum(s => (decimal?)s.TotalAmount) ?? 0
                            select new SalesInvoiceRVM
